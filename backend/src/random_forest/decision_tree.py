@@ -19,7 +19,14 @@ class DecisionTree:
     root: Optional[TreeNode] = None
 
     def predict(self, features: FeatureVector) -> TeamSide:
-        raise NotImplementedError
+        if self.root is None:
+            raise ValueError(f"Tree {self.tree_id} has no root; train or load it first")
+        node = self.root
+        while not node.is_leaf():
+            node = node.evaluate(features)
+        if node.predicted_class is None:
+            raise ValueError(f"Tree {self.tree_id} reached a leaf with no predicted_class")
+        return node.predicted_class
 
 
     def train(self, data: HistoricalDataset) -> None:

@@ -24,7 +24,21 @@ class RandomForest:
         raise NotImplementedError
 
     def predict(self, feature_vector: FeatureVector) -> PredictionResult:
-        raise NotImplementedError
+        if not self.is_model_loaded or not self.trees:
+            raise ValueError("Model is not loaded; train or load it before predicting")
+
+        votes = Counter(tree.predict(feature_vector) for tree in self.trees)
+        total = len(self.trees)
+        blue_probability = votes[TeamSide.BLUE] / total
+        red_probability = votes[TeamSide.RED] / total
+
+        predicted = TeamSide.BLUE if blue_probability > 0.5 else TeamSide.RED
+        return PredictionResult(
+            predicted_outcome=predicted,
+            confidence_score=max(blue_probability, red_probability),
+            blue_win_probability=blue_probability,
+            red_win_probability=red_probability,
+        )
 
 
     def train(self, data: HistoricalDataset) -> None:
