@@ -5,20 +5,25 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "backend" / "src"))
 
+from draft_fixtures import D1_VECTOR, make_d1_match, make_m20, make_slots
 from random_forest.feature_vector import FeatureVector
 
 
 @pytest.fixture
 def d1_vector() -> FeatureVector:
-    return FeatureVector([
-        897.0, 8400.0, 8300.0, 4.0, 12.0,
-        254.0, 8000.0, 8100.0, 4.0, 11.0,
-        61.0, 8200.0, 8300.0, 4.0, 12.0,
-        222.0, 8000.0, 8200.0, 4.0, 7.0,
-        412.0, 8400.0, 8300.0, 4.0, 14.0,
-        122.0, 8000.0, 8400.0, 4.0, 6.0,
-        64.0, 8000.0, 8100.0, 4.0, 11.0,
-        103.0, 8100.0, 8200.0, 4.0, 14.0,
-        81.0, 8000.0, 8300.0, 4.0, 7.0,
-        99.0, 8200.0, 8300.0, 4.0, 14.0,
-    ])
+    return FeatureVector(list(D1_VECTOR))
+
+
+@pytest.fixture
+def d1_match():
+    return make_d1_match()
+
+
+@pytest.fixture
+def d2_slots():
+    return make_slots(last_pick=6)
+
+
+@pytest.fixture
+def m20():
+    return make_m20()
