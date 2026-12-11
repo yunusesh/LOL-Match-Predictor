@@ -1,3 +1,5 @@
+import random
+
 from model.build import Build
 from model.draft_slot import DraftSlot
 from random_forest.historical_dataset import HistoricalDataset
@@ -81,6 +83,19 @@ def make_m20() -> HistoricalDataset:
         blue, red = make_slots()
         winner = TeamSide.BLUE if i < M20_BLUE_WINS else TeamSide.RED
         records.append(HistoricalMatch(M20_FIRST_ID + i, winner, blue, red))
+    return HistoricalDataset(records=records, feature_count=50)
+
+
+def make_jungle_dataset(size: int = 400) -> HistoricalDataset:
+    """Blue wins exactly when its jungler's champion ID is above 200."""
+    rng = random.Random(7)
+    records = []
+    for i in range(size):
+        blue, red = make_slots()
+        for slot in blue + red:
+            slot.champion_id = rng.randint(1, 400)
+        winner = TeamSide.BLUE if blue[1].champion_id > 200 else TeamSide.RED
+        records.append(HistoricalMatch(i + 1, winner, blue, red))
     return HistoricalDataset(records=records, feature_count=50)
 
 

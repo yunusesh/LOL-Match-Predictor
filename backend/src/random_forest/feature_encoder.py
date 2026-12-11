@@ -68,5 +68,10 @@ def encode_slots(blue: list[DraftSlot], red: list[DraftSlot]) -> FeatureVector:
     return FeatureVector(features)
 
 
+def count_picks(vector: FeatureVector) -> int:
+    champions = vector.features[:FEATURE_COUNT:FIELDS_PER_SLOT]
+    return sum(champion != EMPTY for champion in champions)
+
+
 def encode_match(match: HistoricalMatch) -> FeatureVector:
     return encode_slots(match.blue, match.red)

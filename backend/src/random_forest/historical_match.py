@@ -15,6 +15,3 @@ class HistoricalMatch:
     winner: TeamSide
     blue: list[DraftSlot] = field(default_factory=list)
     red: list[DraftSlot] = field(default_factory=list)
-
-    def get_historical_match(self, match_id: int) -> HistoricalMatch:
-        raise NotImplementedError
