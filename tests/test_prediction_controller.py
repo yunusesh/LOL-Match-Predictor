@@ -1,4 +1,5 @@
 import copy
+import random
 
 import pytest
 
@@ -124,3 +125,21 @@ def test_predict_with_unloaded_model_raises():
     forest = RandomForest(model_version="test", tree_count=5)
     with pytest.raises(ValueError):
         PredictionController(forest).refresh_prediction(make_draft(last_pick=6))
+
+
+def test_controller_predicts_with_trained_forest(jungle_dataset):
+    forest = RandomForest(model_version="test", tree_count=25)
+    forest.train(jungle_dataset, random.Random(42))
+    pc = PredictionController(forest)
+
+    strong_jungle = make_draft(last_pick=10)
+    strong_jungle.blue_team[1].champion_id = 350
+    weak_jungle = make_draft(last_pick=10)
+    weak_jungle.blue_team[1].champion_id = 50
+
+    blue_result = pc.predict_draft_outcome(strong_jungle)
+    red_result = pc.refresh_prediction(weak_jungle)
+    assert blue_result.predicted_outcome == TeamSide.BLUE
+    assert red_result.predicted_outcome == TeamSide.RED
+    assert blue_result.blue_win_probability + blue_result.red_win_probability == pytest.approx(1.0)
+    assert blue_result == forest.predict(pc.encode_draft(strong_jungle))
