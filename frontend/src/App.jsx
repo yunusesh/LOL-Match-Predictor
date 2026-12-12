@@ -1,122 +1,124 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useState } from "react";
+import TeamPanel from "./components/TeamPanel";
+import ChampionGrid from "./components/ChampionGrid";
+import PredictionBar from "./components/PredictionBar";
+import "./App.css";
 
-function App() {
-  const [count, setCount] = useState(0)
+const roles = [
+  "TOP",
+  "JUNGLE",
+  "MID",
+  "BOTTOM",
+  "SUPPORT"
+];
 
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+function createTeam(team) {
+  return roles.map((role, index) => ({
+    slotId: index + 1,
+    team: team,
+    role: role,
+    championId: null,
+    champion: null,
+    build: {
+      primaryRuneId: null,
+      secondaryRuneId: null,
+      spell1Id: null,
+      spell2Id: null
+    },
+    isBan: false,
+    isLocked: false,
+    pickOrder: null
+  }));
 }
 
-export default App
+function App() {
+  const [draft, setDraft] = useState(() => ({
+    blueTeam: createTeam("BLUE"),
+    redTeam: createTeam("RED"),
+    bans: []
+  }));
+
+  const [activeSlot, setActiveSlot] = useState({
+    team: "blueTeam",
+    slotId: 1
+  });
+
+  const selectedChampionIds = [
+    ...draft.blueTeam,
+    ...draft.redTeam
+  ]
+    .map((slot) => slot.championId)
+    .filter((id) => id !== null);
+
+  function handleChampionSelect(champion) {
+    if (selectedChampionIds.includes(champion.id)) {
+      return;
+    }
+
+    const updatedDraft = {
+      ...draft,
+      [activeSlot.team]: draft[activeSlot.team].map(
+        (slot) =>
+          slot.slotId === activeSlot.slotId
+            ? {
+                ...slot,
+                championId: champion.id,
+                champion: champion
+              }
+            : slot
+      )
+    };
+
+    setDraft(updatedDraft);
+
+    // Find the next empty slot.
+    for (const team of ["blueTeam", "redTeam"]) {
+      const nextSlot = updatedDraft[team].find(
+        (slot) => slot.championId === null
+      );
+
+      if (nextSlot) {
+        setActiveSlot({
+          team: team,
+          slotId: nextSlot.slotId
+        });
+        break;
+      }
+    }
+  }
+
+  return (
+    <main className="draft-app">
+      <header className="draft-header">
+        <span className="patch-label">PATCH 25.14</span>
+        <h1>Choose Your Champion</h1>
+        <p>League of Legends Match Predictor</p>
+      </header>
+
+      <section className="draft-layout">
+        <TeamPanel
+          team="blue"
+          slots={draft.blueTeam}
+          activeSlot={activeSlot}
+          onSlotSelect={setActiveSlot}
+        />
+
+        <ChampionGrid
+          onChampionSelect={handleChampionSelect}
+          selectedChampionIds={selectedChampionIds}
+        />
+
+        <TeamPanel
+          team="red"
+          slots={draft.redTeam}
+          activeSlot={activeSlot}
+          onSlotSelect={setActiveSlot}
+        />
+      </section>
+
+      <PredictionBar />
+    </main>
+  );
+}
+
+export default App;
