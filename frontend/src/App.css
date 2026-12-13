@@ -322,3 +322,196 @@
 .champion-card:disabled:hover {
   color: var(--text-secondary);
 }
+
+
+.draft-center {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.build-selector {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  padding: 16px;
+}
+
+.build-selector h3 {
+  color: var(--gold);
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  font-size: 14px;
+  margin-top: 0;
+}
+
+.build-selector h4 {
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: normal;
+  text-transform: uppercase;
+}
+
+.build-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.build-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 58px;
+}
+
+.build-option img {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+}
+
+.build-option span {
+  font-size: 10px;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+@media (max-width: 760px) {
+  .draft-center {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+
+/* Build selector header */
+
+.build-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.build-header span {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+/* Four build fields */
+
+.build-fields {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.build-field {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 6px;
+  background: var(--background);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+  transition: border-color 0.2s;
+}
+
+.build-field:hover,
+.build-field.active {
+  border-color: var(--gold);
+}
+
+.build-field.active {
+  background: rgba(200, 170, 110, 0.08);
+}
+
+.build-field img,
+.build-placeholder {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+}
+
+.build-placeholder {
+  display: grid;
+  place-items: center;
+  background: #243847;
+  color: var(--text-secondary);
+  font-size: 20px;
+}
+
+.build-field span {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.build-field strong {
+  font-size: 12px;
+  font-weight: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Selectable rune and spell options */
+
+.build-option {
+  background: transparent;
+  border: 1px solid transparent;
+  padding: 6px 2px;
+  transition: border-color 0.2s;
+}
+
+.build-option:hover,
+.build-option.selected {
+  border-color: var(--gold);
+}
+
+.build-option.selected {
+  background: rgba(200, 170, 110, 0.1);
+}
+
+.build-option:disabled {
+  opacity: 0.3;
+  filter: grayscale(100%);
+  cursor: not-allowed;
+  border-color: transparent;
+}
+
+/* Icons inside team slots */
+
+.build-icons img {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+  border: 1px solid var(--border);
+}
+
+.draft-slot.red .build-icons {
+  justify-content: flex-end;
+}
+
+/* Clear selection */
+
+.clear-build {
+  display: block;
+  margin: 16px 0 0 auto;
+  padding: 6px 12px;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.clear-build:hover {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.clear-build:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}

@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { getRunes, getSummonerSpells } from "./services/dataDragon";
 import TeamPanel from "./components/TeamPanel";
 import ChampionGrid from "./components/ChampionGrid";
 import PredictionBar from "./components/PredictionBar";
+import BuildSelector from "./components/BuildSelector";
 import "./App.css";
 
 const roles = [
@@ -32,6 +34,29 @@ function createTeam(team) {
 }
 
 function App() {
+
+  const [runes, setRunes] = useState([]);
+  const [spells, setSpells] = useState([]);
+  const [buildError, setBuildError] = useState(null);
+
+  useEffect(() => {
+    async function loadBuildData() {
+      try {
+        const [runeData, spellData] = await Promise.all([
+          getRunes(),
+          getSummonerSpells()
+        ]);
+
+        setRunes(runeData);
+        setSpells(spellData);
+      } catch (err) {
+        setBuildError(err.message);
+      }
+    }
+
+    loadBuildData();
+  }, []);
+
   const [draft, setDraft] = useState(() => ({
     blueTeam: createTeam("BLUE"),
     redTeam: createTeam("RED"),
@@ -42,6 +67,10 @@ function App() {
     team: "blueTeam",
     slotId: 1
   });
+
+  const currentSlot = draft[activeSlot.team].find(
+    (slot) => slot.slotId === activeSlot.slotId
+  );
 
   const selectedChampionIds = [
     ...draft.blueTeam,
@@ -61,10 +90,10 @@ function App() {
         (slot) =>
           slot.slotId === activeSlot.slotId
             ? {
-                ...slot,
-                championId: champion.id,
-                champion: champion
-              }
+              ...slot,
+              championId: champion.id,
+              champion: champion
+            }
             : slot
       )
     };
@@ -87,6 +116,44 @@ function App() {
     }
   }
 
+  function handleBuildChange(field, value) {
+    const oppositeFields = {
+      primaryRuneId: "secondaryRuneId",
+      secondaryRuneId: "primaryRuneId",
+      spell1Id: "spell2Id",
+      spell2Id: "spell1Id"
+    };
+
+    setDraft((previousDraft) => ({
+      ...previousDraft,
+
+      [activeSlot.team]: previousDraft[activeSlot.team].map(
+        (slot) => {
+          if (slot.slotId !== activeSlot.slotId) {
+            return slot;
+          }
+
+          // Prevent duplicate rune paths or spells.
+          if (
+            value !== null &&
+            slot.build[oppositeFields[field]] === value
+          ) {
+            return slot;
+          }
+
+          return {
+            ...slot,
+            build: {
+              ...slot.build,
+              [field]: value
+            }
+          };
+        }
+      )
+    }));
+  }
+
+
   return (
     <main className="draft-app">
       <header className="draft-header">
@@ -101,18 +168,32 @@ function App() {
           slots={draft.blueTeam}
           activeSlot={activeSlot}
           onSlotSelect={setActiveSlot}
+          runes={runes}
+          spells={spells}
         />
 
-        <ChampionGrid
-          onChampionSelect={handleChampionSelect}
-          selectedChampionIds={selectedChampionIds}
-        />
+        <div className="draft-center">
+          <ChampionGrid
+            onChampionSelect={handleChampionSelect}
+            selectedChampionIds={selectedChampionIds}
+          />
+
+          <BuildSelector
+            slot={currentSlot}
+            runes={runes}
+            spells={spells}
+            onBuildChange={handleBuildChange}
+            error={buildError}
+          />
+        </div>
 
         <TeamPanel
           team="red"
           slots={draft.redTeam}
           activeSlot={activeSlot}
           onSlotSelect={setActiveSlot}
+          runes={runes}
+          spells={spells}
         />
       </section>
 
