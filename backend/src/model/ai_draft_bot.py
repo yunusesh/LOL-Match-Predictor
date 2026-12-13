@@ -1,14 +1,16 @@
 import copy
 import random
 from dataclasses import dataclass, field
-from typing import Optional, Protocol
+from itertools import combinations
+from typing import Optional, Protocol, Sequence
 
-from random_forest.feature_encoder import encode_slots
+from random_forest.feature_encoder import encode_slots, normalize_role
 from random_forest.feature_vector import FeatureVector
 from random_forest.prediction_result import PredictionResult
 from random_forest.team_side import TeamSide
 
 from .ai_mode import AIMode
+from .build import DEFAULT_RUNE_TREE_IDS, DEFAULT_SPELL_IDS, SMITE_ID, Build
 from .current_draft_state import CurrentDraftState
 from .draft_slot import DraftSlot
 
@@ -36,6 +38,9 @@ class AIDraftBot:
     champion_pool: list[int] = field(default_factory=list)
     # rng: injectable so tests can script random choices.
     rng: IndexPicker = field(default_factory=random.Random)
+    # rune_tree_ids / spell_ids: what choose_build may choose from.
+    rune_tree_ids: Sequence[int] = DEFAULT_RUNE_TREE_IDS
+    spell_ids: Sequence[int] = DEFAULT_SPELL_IDS
 
     def request_pick_or_ban(self, draft: CurrentDraftState) -> int:
         valid = [c for c in self.champion_pool if c not in set(draft.unavailable)]
@@ -66,12 +71,49 @@ class AIDraftBot:
                 best, best_probability = champion_id, probability
         return best
 
+    def choose_build(self, champion_id: int, draft: CurrentDraftState) -> Build:
+        """Runes and spells for the champion filling the current turn's slot.
+
+        RANDOM picks any legal build. OPTIMAL picks the best rune pair, then the best
+        spell pair with those runes. Not in the UML: request_pick_or_ban can only
+        return a champion ID, so the build is asked for separately.
+        """
+        slot = self._turn_slot(draft)
+        if slot is None:
+            raise ValueError(f"No draft slot to fill on turn {draft.current_turn}")
+        runes = [(a, b) for a in self.rune_tree_ids for b in self.rune_tree_ids if a != b]
+        others = [spell for spell in self.spell_ids if spell != SMITE_ID]
+        if normalize_role(slot.role) == "Jungle":  # the jungler must take Smite
+            spells = [(spell, SMITE_ID) for spell in others]
+        else:  # spell order is only a key binding, so each pair once
+            spells = list(combinations(others, 2))
+
+        if self.mode == AIMode.RANDOM:
+            primary, secondary = runes[self.rng.randrange(len(runes))]
+            spell1, spell2 = spells[self.rng.randrange(len(spells))]
+            return Build(primary, secondary, spell1, spell2)
+
+        model = self.model
+        if model is None:
+            raise ValueError("OPTIMAL mode needs a prediction model")
+
+        def probability(build: Build) -> float:
+            return self._win_probability(champion_id, draft, model, build)
+
+        best_runes = max(runes, key=lambda pair: probability(Build(*pair, -1, -1)))
+        best_spells = max(spells, key=lambda pair: probability(Build(*best_runes, *pair)))
+        return Build(*best_runes, *best_spells)
+
     @staticmethod
     def _turn_slot(draft: CurrentDraftState) -> Optional[DraftSlot]:
         return _find_slot(draft.blue_team + draft.red_team, draft.current_turn)
 
     def _win_probability(
-        self, champion_id: int, draft: CurrentDraftState, model: Predictor
+        self,
+        champion_id: int,
+        draft: CurrentDraftState,
+        model: Predictor,
+        build: Optional[Build] = None,
     ) -> float:
         # Work on copies of the slots so the real draft is never touched.
         blue = copy.deepcopy(draft.blue_team)
@@ -80,6 +122,8 @@ class AIDraftBot:
         if slot is None:
             raise ValueError(f"No draft slot to fill on turn {draft.current_turn}")
         slot.champion_id = champion_id
+        if build is not None:
+            slot.build = build
         side = self.team or slot.team
         result = model.predict(encode_slots(blue, red))
         return (

@@ -4,23 +4,20 @@ import copy
 from dataclasses import dataclass
 from typing import Optional, Protocol, Sequence
 
-from model.build import Build
+from controllers.prediction_controller import PredictionController
+from model.build import DEFAULT_RUNE_TREE_IDS, DEFAULT_SPELL_IDS, SMITE_ID, Build
 from model.current_draft_state import CurrentDraftState
 from model.draft_adjustment import BuildField, DraftAdjustment
 from model.draft_slot import DraftSlot
 from model.recommendation_type import RecommendationType
 from model.recovery_plan import RecoveryPlan
-from random_forest.feature_encoder import encode_slots, normalize_role
+from random_forest.feature_encoder import normalize_role
 from random_forest.feature_vector import FeatureVector
 from random_forest.prediction_result import PredictionResult
 from random_forest.team_side import TeamSide
 
 WIN_THRESHOLD = 0.50
-SMITE_ID = 11
 JUNGLE = "Jungle"
-
-DEFAULT_RUNE_TREE_IDS: tuple[int, ...] = (8000, 8100, 8200, 8300, 8400)
-DEFAULT_SPELL_IDS: tuple[int, ...] = (3, 4, 6, 7, 11, 12, 14)
 
 # Lower number = easier to change.
 _EASE = {
@@ -66,7 +63,7 @@ class RecommendationController:
         # The UML stub has no constructor; the model/catalog are injected so the
         # controller is testable, and `team` is the requesting side (CurrentDraftState
         # does not record it).
-        self.model = model
+        self.predictor = PredictionController(model)
         self.catalog = catalog
         self.team = team
 
@@ -139,7 +136,7 @@ class RecommendationController:
         return draft.blue_team if self.team == TeamSide.BLUE else draft.red_team
 
     def _win_probability(self, draft: CurrentDraftState) -> float:
-        result = self.model.predict(encode_slots(draft.blue_team, draft.red_team))
+        result = self.predictor.predict_draft_outcome(draft)
         if self.team == TeamSide.BLUE:
             return result.blue_win_probability
         return result.red_win_probability
@@ -211,6 +208,8 @@ class RecommendationController:
         }[field_name]
         if adjustment.original_value != str(current):
             return "original value does not match the draft"
+        if current == -1:
+            return "nothing selected yet, so nothing to change"
         if new == current:
             return "no change"
 

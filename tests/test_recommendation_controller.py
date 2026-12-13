@@ -275,3 +275,12 @@ def test_apply_infers_field_when_not_given():
         make_d3(), DraftAdjustment(1, RT.RUNE_SWAP, 4, "8200", "8300"))
     build = blue_slot(new, 4).build
     assert build is not None and (build.primary_rune_id, build.secondary_rune_id) == (8000, 8300)
+
+
+def test_unselected_runes_and_spells_are_not_swapped():
+    d3 = make_d3()
+    build = blue_slot(d3, 5).build
+    assert build is not None
+    build.primary_rune_id = build.secondary_rune_id = build.spell1_id = build.spell2_id = -1
+    candidates = make_controller().evaluate_draft_changes(d3)
+    assert {c.type for c in candidates if c.target_slot_id == 5} == {RT.CHAMPION_SWAP}

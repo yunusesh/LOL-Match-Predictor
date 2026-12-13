@@ -1,3 +1,6 @@
 kagglehub
 numpy
 pytest
+fastapi
+uvicorn
+httpx
