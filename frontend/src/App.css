@@ -515,3 +515,14 @@
   opacity: 0.4;
   cursor: not-allowed;
 }
+
+.prediction-bar {
+  display: flex;
+  overflow: hidden;
+}
+
+.blue-bar,
+.red-bar {
+  flex: 0 0 auto;
+  transition: width 0.4s ease;
+}

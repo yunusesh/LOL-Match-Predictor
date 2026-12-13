@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { getRunes, getSummonerSpells } from "./services/dataDragon";
 import TeamPanel from "./components/TeamPanel";
 import ChampionGrid from "./components/ChampionGrid";
+import { predictDraft } from "./services/api";
 import PredictionBar from "./components/PredictionBar";
 import BuildSelector from "./components/BuildSelector";
 import "./App.css";
@@ -38,6 +39,9 @@ function App() {
   const [runes, setRunes] = useState([]);
   const [spells, setSpells] = useState([]);
   const [buildError, setBuildError] = useState(null);
+  const [prediction, setPrediction] = useState(null);
+  const [predictionLoading, setPredictionLoading] = useState(false);
+  const [predictionError, setPredictionError] = useState(null);
 
   useEffect(() => {
     async function loadBuildData() {
@@ -62,6 +66,51 @@ function App() {
     redTeam: createTeam("RED"),
     bans: []
   }));
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const hasChampion = [
+      ...draft.blueTeam,
+      ...draft.redTeam
+    ].some((slot) => slot.championId !== null);
+
+    setPrediction(null);
+    setPredictionError(null);
+
+    if (!hasChampion) {
+      setPredictionLoading(false);
+      return;
+    }
+
+    setPredictionLoading(true);
+
+    async function updatePrediction() {
+      try {
+        const result = await predictDraft(draft);
+
+        if (!cancelled) {
+          setPrediction(result);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setPredictionError("Unable to generate prediction.");
+          console.error(err);
+        }
+      } finally {
+        if (!cancelled) {
+          setPredictionLoading(false);
+        }
+      }
+    }
+
+    const timer = setTimeout(updatePrediction, 250);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [draft]);
 
   const [activeSlot, setActiveSlot] = useState({
     team: "blueTeam",
@@ -197,7 +246,11 @@ function App() {
         />
       </section>
 
-      <PredictionBar />
+      <PredictionBar
+        prediction={prediction}
+        loading={predictionLoading}
+        error={predictionError}
+      />
     </main>
   );
 }
