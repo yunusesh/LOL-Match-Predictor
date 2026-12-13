@@ -225,3 +225,16 @@ def test_with_trained_forest():
     bot_red = AIDraftBot(AIMode.OPTIMAL, team=TeamSide.RED, model=forest)
     assert bot_red.choose_best_candidate([350, 50, 380], draft) == 50
     assert draft == snapshot
+
+
+@pytest.mark.parametrize("seed", range(20))
+def test_random_build_is_always_legal(seed: int):
+    blue, red = make_slots()
+    draft = CurrentDraftState(id=1, current_turn=0, red_team=red, blue_team=blue)
+    bot = AIDraftBot(AIMode.RANDOM, rng=random.Random(seed))
+    for slot in blue + red:
+        draft.current_turn = slot.pick_order
+        build = bot.choose_build(slot.champion_id, draft)
+        assert build.primary_rune_id != build.secondary_rune_id
+        assert build.spell1_id != build.spell2_id
+        assert (11 in (build.spell1_id, build.spell2_id)) == (slot.role == "Jungle")

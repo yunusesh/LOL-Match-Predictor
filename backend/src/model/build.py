@@ -1,5 +1,9 @@
 from dataclasses import dataclass
 
+DEFAULT_RUNE_TREE_IDS: tuple[int, ...] = (8000, 8100, 8200, 8300, 8400)
+DEFAULT_SPELL_IDS: tuple[int, ...] = (1, 3, 4, 6, 7, 11, 12, 14, 21)
+SMITE_ID = 11
+
 
 @dataclass(slots=True)
 class Build:
