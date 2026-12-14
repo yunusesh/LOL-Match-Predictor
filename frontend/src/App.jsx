@@ -5,6 +5,7 @@ import ChampionGrid from "./components/ChampionGrid";
 import { predictDraft } from "./services/api";
 import PredictionBar from "./components/PredictionBar";
 import BuildSelector from "./components/BuildSelector";
+import RecommendationPanel from "./components/RecommendationPanel";
 import "./App.css";
 
 const roles = [
@@ -202,6 +203,69 @@ function App() {
     }));
   }
 
+  function handleApplyRecommendation(team, recommendation, champion) {
+    const teamKey = team === "BLUE" ? "blueTeam" : "redTeam";
+
+    const fieldMap = {
+      primary_rune: "primaryRuneId",
+      secondary_rune: "secondaryRuneId",
+      spell1: "spell1Id",
+      spell2: "spell2Id"
+    };
+
+    setDraft((previousDraft) => {
+      const targetSlot = previousDraft[teamKey].find(
+        (slot) => slot.slotId === recommendation.targetSlotId
+      );
+
+      if (!targetSlot) return previousDraft;
+
+      if (recommendation.type === "CHAMPION_SWAP") {
+        const unavailable = [
+          ...previousDraft.blueTeam.map((slot) => slot.championId),
+          ...previousDraft.redTeam.map((slot) => slot.championId),
+          ...previousDraft.bans
+        ];
+
+        if (
+          !champion ||
+          targetSlot.isLocked ||
+          unavailable.includes(champion.id)
+        ) {
+          return previousDraft;
+        }
+      }
+
+      return {
+        ...previousDraft,
+        [teamKey]: previousDraft[teamKey].map((slot) => {
+          if (slot.slotId !== recommendation.targetSlotId) {
+            return slot;
+          }
+
+          if (recommendation.type === "CHAMPION_SWAP") {
+            return {
+              ...slot,
+              championId: champion.id,
+              champion: champion
+            };
+          }
+
+          const field = fieldMap[recommendation.field];
+
+          if (!field) return slot;
+
+          return {
+            ...slot,
+            build: {
+              ...slot.build,
+              [field]: Number(recommendation.recommendedValue)
+            }
+          };
+        })
+      };
+    });
+  }
 
   return (
     <main className="draft-app">
@@ -250,6 +314,12 @@ function App() {
         prediction={prediction}
         loading={predictionLoading}
         error={predictionError}
+      />
+      <RecommendationPanel
+        draft={draft}
+        runes={runes}
+        spells={spells}
+        onApplyRecommendation={handleApplyRecommendation}
       />
     </main>
   );
