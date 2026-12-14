@@ -1,29 +1,14 @@
-import { useEffect, useState } from "react";
-import { getChampions } from "../services/dataDragon";
+import { useState } from "react";
 
 function ChampionGrid({
+    champions = [],
+    loading,
+    error,
     onChampionSelect,
-    selectedChampionIds
+    selectedChampionIds = [],
+    unavailableChampionIds = []
 }) {
-    const [champions, setChampions] = useState([]);
     const [search, setSearch] = useState("");
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
-
-    useEffect(() => {
-        async function loadChampions() {
-            try {
-                const data = await getChampions();
-                setChampions(data);
-            } catch (err) {
-                setError(err.message);
-            } finally {
-                setLoading(false);
-            }
-        }
-
-        loadChampions();
-    }, []);
 
     const filteredChampions = champions.filter((champion) =>
         champion.name.toLowerCase().includes(search.toLowerCase())
@@ -45,13 +30,17 @@ function ChampionGrid({
 
             <div className="champion-grid">
                 {filteredChampions.map((champion) => (
-
                     <button
                         className="champion-card"
                         key={champion.id}
                         title={champion.title}
                         onClick={() => onChampionSelect(champion)}
-                        disabled={selectedChampionIds.includes(champion.id)}
+                        disabled={
+                            selectedChampionIds.includes(champion.id) ||
+                            unavailableChampionIds.some(
+                                (id) => Number(id) === Number(champion.id)
+                            )
+                        }
                     >
                         <img
                             className="champion-image"
@@ -62,7 +51,6 @@ function ChampionGrid({
 
                         <span>{champion.name}</span>
                     </button>
-
                 ))}
             </div>
 
